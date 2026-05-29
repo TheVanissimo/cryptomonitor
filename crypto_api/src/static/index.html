@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CryptoTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0b0e;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1e2330;
+    --accent: #00e5a0;
+    --accent2: #0066ff;
+    --red: #ff3b5c;
+    --text: #e8eaf0;
+    --muted: #5a6070;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* NAV */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    height: 52px;
+    flex-shrink: 0;
+  }
+  .logo {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-right: 32px;
+    flex-shrink: 0;
+  }
+  .nav-tabs { display: flex; flex: 1; }
+  .nav-tab {
+    padding: 0 16px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .nav-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+  /* INPUTS / BUTTONS */
+  input, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus { border-color: var(--accent2); }
+  .btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn.ghost {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.ghost:hover { border-color: var(--muted); }
+
+  /* LAYOUT */
+  .layout {
+    display: grid;
+    grid-template-columns: 270px 1fr 290px;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-search { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .sidebar-search input { width: 100%; }
+  .coin-list { overflow-y: auto; flex: 1; }
+  .coin-list::-webkit-scrollbar { width: 4px; }
+  .coin-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .coin-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .coin-row:hover { background: var(--surface2); }
+  .coin-row.active { background: var(--surface2); border-left: 2px solid var(--accent); padding-left: 12px; }
+  .coin-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 9px; font-weight: 700;
+    color: var(--accent); flex-shrink: 0;
+  }
+  .coin-row-info { flex: 1; min-width: 0; }
+  .coin-row-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .coin-row-sym { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .coin-row-right { text-align: right; flex-shrink: 0; }
+  .coin-row-price { font-size: 12px; font-family: var(--mono); font-weight: 700; }
+  .coin-row-change { font-size: 11px; font-family: var(--mono); margin-top: 1px; }
+  .pos { color: var(--accent); }
+  .neg { color: var(--red); }
+
+  /* MAIN */
+  .main {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .main-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+  .main-empty .icon { font-size: 36px; opacity: 0.2; }
+
+  .coin-detail-header {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .coin-detail-left {}
+  .coin-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 20px; font-weight: 600;
+  }
+  .badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+  }
+  .coin-price-big {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    margin-top: 6px;
+  }
+  .coin-change-big {
+    font-size: 13px;
+    font-family: var(--mono);
+    margin-top: 3px;
+  }
+  .stats-grid {
+    display: flex;
+    gap: 24px;
+    align-self: center;
+  }
+  .stat { text-align: right; }
+  .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .stat-val { font-size: 13px; font-family: var(--mono); font-weight: 600; }
+
+  .chart-wrap {
+    flex: 1;
+    padding: 16px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+  }
+  .chart-box {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+    min-height: 150px;
+  }
+  .chart-box svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .chart-note {
+    position: absolute; bottom: 10px; right: 12px;
+    font-size: 10px; color: var(--muted); font-family: var(--mono);
+  }
+
+  .extra-fields {
+    display: flex; flex-wrap: wrap; gap: 10px;
+  }
+  .field-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    min-width: 110px;
+  }
+  .field-card-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; }
+  .field-card-val { font-size: 12px; font-family: var(--mono); font-weight: 600; }
+
+  .statusbar {
+    padding: 5px 22px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    flex-shrink: 0;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* RIGHT PANEL */
+  .right {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .right-section {
+    border-bottom: 1px solid var(--border);
+    padding: 13px 14px;
+    flex-shrink: 0;
+  }
+  .right-section.grow { flex: 1; overflow-y: auto; }
+  .right-section.grow::-webkit-scrollbar { width: 4px; }
+  .right-section.grow::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .section-title {
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted); margin-bottom: 10px;
+  }
+
+  .form-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .form-group { flex: 1; }
+  .form-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; display: block; }
+  .form-group input { width: 100%; }
+
+  .portfolio-item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 10px;
+    margin-bottom: 7px;
+  }
+  .portfolio-item .coin-avatar { width: 26px; height: 26px; font-size: 8px; }
+  .portfolio-item-info { flex: 1; min-width: 0; }
+  .portfolio-item-name { font-size: 12px; font-weight: 500; }
+  .portfolio-item-sub { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+  .portfolio-item-right { text-align: right; }
+  .portfolio-item-val { font-size: 12px; font-family: var(--mono); font-weight: 600; }
+  .portfolio-item-pnl { font-size: 10px; font-family: var(--mono); }
+
+  .history-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .history-sym { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+  .history-time { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+
+  .msg { font-size: 12px; font-family: var(--mono); color: var(--muted); padding: 8px 0; }
+  .msg.err { color: var(--red); }
+  .msg.ok { color: var(--accent); }
+
+  /* MODAL */
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.75); z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+    width: 320px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-size: 15px; font-weight: 600; }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; }
+  .modal .form-group { margin-bottom: 0; }
+  .modal .form-group input { width: 100%; }
+
+  /* USER BADGE */
+  .user-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .user-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .user-badge-name { font-family: var(--mono); color: var(--accent); font-weight: 700; }
+  .btn.danger { background: transparent; color: var(--red); border: 1px solid var(--red); opacity: 0.7; }
+  .btn.danger:hover { opacity: 1; }
+  .modal-tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .modal-tab {
+    flex: 1; text-align: center; padding: 8px;
+    font-size: 13px; font-weight: 500; color: var(--muted);
+    cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s;
+  }
+  .modal-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">◈ CryptoTrack</div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" data-tab="market" onclick="switchTab(this)">Рынок</div>
+    <div class="nav-tab" data-tab="portfolio" onclick="switchTab(this)">Портфель</div>
+    <div class="nav-tab" data-tab="history" onclick="switchTab(this)">История</div>
+  </div>
+  <div class="nav-right" id="navRight">
+    <!-- заполняется JS -->
+  </div>
+</nav>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-search">
+      <input id="searchQ" placeholder="Поиск монет…" oninput="filterCoins()" style="width:100%">
+    </div>
+    <div class="coin-list" id="coinList"><div class="msg" style="padding:16px">Загрузка…</div></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main" id="main">
+    <div class="main-empty" id="mainEmpty">
+      <div class="icon">◈</div>
+      <span>Выберите монету из списка</span>
+    </div>
+    <div id="mainDetail" style="display:none;flex:1;display:none;flex-direction:column;overflow:hidden"></div>
+    <div class="statusbar">
+      <div class="dot"></div>
+      <span>API: localhost:8000</span>
+      <span id="status">Готово</span>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <!-- Add to portfolio -->
+    <div class="right-section">
+      <div class="section-title">Добавить в портфель</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">ID монеты</label>
+          <input id="fCryptoId" type="number" placeholder="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Количество</label>
+          <input id="fAmount" type="number" step="any" placeholder="0.5">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label class="form-label">Средняя цена покупки $</label>
+          <input id="fAvgPrice" type="number" step="any" placeholder="50000">
+        </div>
+      </div>
+      <button class="btn" style="width:100%;margin-top:4px" onclick="addToPortfolio()">Добавить позицию</button>
+      <div id="addMsg" class="msg" style="display:none"></div>
+    </div>
+
+    <!-- Portfolio or History depending on tab -->
+    <div class="right-section grow" id="rightDynamic">
+      <div class="section-title" id="rightTitle">Портфель</div>
+      <div id="rightContent"><div class="msg">Выберите вкладку Портфель или История</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="overlay" id="authModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="authTitle">Войти</div>
+      <button class="modal-close" onclick="closeModal('authModal')">×</button>
+    </div>
+    <div class="modal-tabs">
+      <div class="modal-tab active" onclick="switchAuthTab('login', this)">Войти</div>
+      <div class="modal-tab" onclick="switchAuthTab('register', this)">Регистрация</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="tabLogin">
+      <div class="form-group">
+        <label class="form-label">Имя пользователя</label>
+        <input id="loginName" placeholder="satoshi">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Пароль</label>
+        <input id="loginPass" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn" style="width:100%;margin-top:4px" onclick="login()">Войти</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="tabRegister" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Имя пользователя</label>
+        <input id="regName" placeholder="satoshi">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input id="regEmail" type="email" placeholder="you@mail.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Пароль</label>
+        <input id="regPass" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn" style="width:100%;margin-top:4px" onclick="register()">Создать аккаунт</button>
+    </div>
+
+    <div id="authMsg" class="msg" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+const API = '';
+
+let allCoins = [];
+let selectedId = null;
+let currentTab = 'market';
+
+// ─── SESSION ───────────────────────────────────────
+function loadSession() {
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (user) applyUser(user);
+  else renderNavGuest();
+}
+
+function applyUser(user) {
+  localStorage.setItem('user', JSON.stringify(user));
+  renderNavUser(user);
+}
+
+function renderNavUser(user) {
+  document.getElementById('navRight').innerHTML = `
+    <div class="user-badge">
+      <div class="user-badge-dot"></div>
+      <span class="user-badge-name">${user.username}</span>
+      <span style="color:var(--muted);font-size:11px">ID: ${user.id}</span>
+    </div>
+    <button class="btn danger" onclick="logout()">Выйти</button>
+    <input id="uid" type="hidden" value="${user.id}">
+  `;
+}
+
+function renderNavGuest() {
+  document.getElementById('navRight').innerHTML = `
+    <button class="btn ghost" onclick="openModal('authModal')">Войти / Регистрация</button>
+    <input id="uid" type="number" value="1" style="width:90px">
+  `;
+}
+
+function logout() {
+  localStorage.removeItem('user');
+  location.reload();
+}
+
+function switchAuthTab(tab, el) {
+  document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tabLogin').style.display = tab === 'login' ? '' : 'none';
+  document.getElementById('tabRegister').style.display = tab === 'register' ? '' : 'none';
+}
+
+// ─── API ───────────────────────────────────────────
+async function req(path, opts = {}) {
+  setStatus('Загрузка…');
+  try {
+    const r = await fetch(API + path, opts);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data?.detail || r.statusText);
+    setStatus('Готово');
+    return data;
+  } catch (e) {
+    setStatus('Ошибка: ' + e.message);
+    throw e;
+  }
+}
+
+// ─── INIT ──────────────────────────────────────────
+async function init() {
+  try {
+    const coins = await req('/cryptocurrencies');
+    allCoins = Array.isArray(coins) ? coins : [];
+    renderCoinList(allCoins);
+  } catch {
+    document.getElementById('coinList').innerHTML = '<div class="msg err" style="padding:16px">Не удалось загрузить монеты</div>';
+  }
+}
+
+// ─── COIN LIST ─────────────────────────────────────
+function renderCoinList(coins) {
+  const el = document.getElementById('coinList');
+  if (!coins.length) { el.innerHTML = '<div class="msg" style="padding:16px">Ничего не найдено</div>'; return; }
+  el.innerHTML = coins.map(c => {
+    const sym = abbr(c.symbol || c.name || '?');
+    const price = c.current_price ?? c.price ?? 0;
+    const ch = c.change_24h ?? c.percent_change_24h ?? 0;
+    const pos = ch >= 0;
+    return `<div class="coin-row${selectedId === c.symbol ? ' active' : ''}" onclick="selectCoin('${c.symbol}')">
+      <div class="coin-avatar">${sym}</div>
+      <div class="coin-row-info">
+        <div class="coin-row-name">${c.name || sym}</div>
+        <div class="coin-row-sym">${(c.symbol||'').toUpperCase()}</div>
+      </div>
+      <div class="coin-row-right">
+        <div class="coin-row-price">$${fmt(price)}</div>
+        <div class="coin-row-change ${pos?'pos':'neg'}">${pos?'+':''}${(+ch).toFixed(2)}%</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterCoins() {
+  const q = document.getElementById('searchQ').value.toLowerCase();
+  renderCoinList(allCoins.filter(c =>
+    (c.name||'').toLowerCase().includes(q) || (c.symbol||'').toLowerCase().includes(q)
+  ));
+}
+
+// ─── COIN DETAIL ───────────────────────────────────
+async function selectCoin(symbol) {
+  selectedId = symbol;
+  renderCoinList(allCoins.filter(c => {
+    const q = document.getElementById('searchQ').value.toLowerCase();
+    return (c.name||'').toLowerCase().includes(q) || (c.symbol||'').toLowerCase().includes(q);
+  }));
+  try {
+    const c = await req('/cryptocurrencies/' + symbol);
+    showDetail(c);
+    const fCryptoId = document.getElementById('fCryptoId');
+    if (fCryptoId) fCryptoId.value = c.id ?? symbol;
+  } catch {}
+}
+
+function showDetail(c) {
+  const price = c.current_price ?? c.price ?? 0;
+  const ch = c.change_24h ?? c.percent_change_24h ?? 0;
+  const pos = ch >= 0;
+  const mcap = c.market_cap ?? c.marketcap ?? null;
+  const vol = c.volume_24h ?? c.volume ?? null;
+
+  const SKIP = new Set(['id','name','symbol','current_price','price','change_24h','percent_change_24h','market_cap','marketcap','volume_24h','volume','rank']);
+  const extras = Object.entries(c).filter(([k]) => !SKIP.has(k)).slice(0, 6);
+
+  document.getElementById('mainEmpty').style.display = 'none';
+  const detail = document.getElementById('mainDetail');
+  detail.style.display = 'flex';
+  detail.style.flexDirection = 'column';
+  detail.style.overflow = 'hidden';
+  detail.style.flex = '1';
+
+  detail.innerHTML = `
+    <div class="coin-detail-header">
+      <div class="coin-detail-left">
+        <div class="coin-title">
+          ${c.name || (c.symbol||'').toUpperCase()}
+          <span class="badge">${(c.symbol||'').toUpperCase()}</span>
+          ${c.rank ? `<span class="badge">#${c.rank}</span>` : ''}
+        </div>
+        <div class="coin-price-big">$${fmt(price)}</div>
+        <div class="coin-change-big ${pos?'pos':'neg'}">${pos?'▲':'▼'} ${Math.abs(+ch).toFixed(2)}% (24h)</div>
+      </div>
+      <div class="stats-grid">
+        ${mcap ? `<div class="stat"><div class="stat-label">Капитализация</div><div class="stat-val">$${fmtLarge(mcap)}</div></div>` : ''}
+        ${vol  ? `<div class="stat"><div class="stat-label">Объём 24ч</div><div class="stat-val">$${fmtLarge(vol)}</div></div>` : ''}
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-box">
+        ${sparkline(pos)}
+        <span class="chart-note">Декоративный график — подключи реальные OHLCV данные</span>
+      </div>
+      ${extras.length ? `<div class="extra-fields">${extras.map(([k,v]) => `
+        <div class="field-card">
+          <div class="field-card-label">${k.replace(/_/g,' ')}</div>
+          <div class="field-card-val">${v ?? '—'}</div>
+        </div>`).join('')}</div>` : ''}
+    </div>
+  `;
+}
+
+function sparkline(pos) {
+  let y = 160, pts = [];
+  for (let x = 0; x <= 800; x += 16) {
+    y = Math.max(40, Math.min(280, y + (Math.random() - 0.47) * 35));
+    pts.push([x, y]);
+  }
+  const d = pts.map((p,i) => (i?'L':'M')+p[0]+','+p[1]).join(' ');
+  const fill = d + ` L${pts[pts.length-1][0]},320 L0,320 Z`;
+  const col = pos ? 'var(--accent)' : 'var(--red)';
+  return `<svg viewBox="0 0 800 320" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${col}" stop-opacity=".2"/>
+        <stop offset="100%" stop-color="${col}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="${fill}" fill="url(#sg)"/>
+    <path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>
+  </svg>`;
+}
+
+// ─── PORTFOLIO ─────────────────────────────────────
+async function loadPortfolio() {
+  const uid = document.getElementById('uid').value || 1;
+  document.getElementById('rightTitle').textContent = 'Портфель';
+  const el = document.getElementById('rightContent');
+  el.innerHTML = '<div class="msg">Загрузка…</div>';
+  try {
+    const data = await req('/portfolio/' + uid);
+    const arr = Array.isArray(data) ? data : (data?.items || []);
+    if (!arr.length) { el.innerHTML = '<div class="msg">Портфель пуст</div>'; return; }
+    el.innerHTML = arr.map(item => {
+      const sym = abbr(item.symbol || item.crypto_symbol || item.name || '?');
+      const price = item.current_price ?? item.price ?? 0;
+      const avg = item.avg_purchase_price ?? 0;
+      const amount = item.amount ?? 0;
+      const val = price * amount;
+      const pnl = avg > 0 ? ((price - avg) / avg * 100) : 0;
+      return `<div class="portfolio-item">
+        <div class="coin-avatar">${sym}</div>
+        <div class="portfolio-item-info">
+          <div class="portfolio-item-name">${item.name || sym}</div>
+          <div class="portfolio-item-sub">${amount} × $${fmt(avg)}</div>
+        </div>
+        <div class="portfolio-item-right">
+          <div class="portfolio-item-val">$${fmt(val)}</div>
+          <div class="portfolio-item-pnl ${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}${pnl.toFixed(1)}%</div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch { el.innerHTML = '<div class="msg err">Не удалось загрузить портфель</div>'; }
+}
+
+async function addToPortfolio() {
+  const uid = +document.getElementById('uid').value || 1;
+  const crypto_id = +document.getElementById('fCryptoId').value;
+  const amount = +document.getElementById('fAmount').value;
+  const avg_purchase_price = +document.getElementById('fAvgPrice').value;
+  const msgEl = document.getElementById('addMsg');
+  if (!crypto_id || !amount || !avg_purchase_price) {
+    showMsg(msgEl, 'Заполните все поля', 'err'); return;
+  }
+  try {
+    await req('/portfolio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: uid, crypto_id, amount, avg_purchase_price })
+    });
+    showMsg(msgEl, '✓ Добавлено!', 'ok');
+    if (currentTab === 'portfolio') loadPortfolio();
+  } catch (e) { showMsg(msgEl, 'Ошибка: ' + e.message, 'err'); }
+}
+
+// ─── HISTORY ───────────────────────────────────────
+async function loadHistory() {
+  const uid = document.getElementById('uid').value || 1;
+  document.getElementById('rightTitle').textContent = 'История поиска';
+  const el = document.getElementById('rightContent');
+  el.innerHTML = '<div class="msg">Загрузка…</div>';
+  try {
+    const data = await req('/search/history/' + uid);
+    const arr = Array.isArray(data) ? data : [];
+    if (!arr.length) { el.innerHTML = '<div class="msg">История пуста</div>'; return; }
+    el.innerHTML = arr.slice(0,30).map(h => `
+      <div class="history-row">
+        <span class="history-sym">${(h.symbol||h.query||h.crypto_symbol||'?').toUpperCase()}</span>
+        <span class="history-time">${h.searched_at ? new Date(h.searched_at).toLocaleString('ru-RU') : ''}</span>
+      </div>`).join('');
+  } catch { el.innerHTML = '<div class="msg err">Не удалось загрузить историю</div>'; }
+}
+
+// ─── TABS ──────────────────────────────────────────
+function switchTab(el) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentTab = el.dataset.tab;
+  if (currentTab === 'portfolio') loadPortfolio();
+  else if (currentTab === 'history') loadHistory();
+  else { document.getElementById('rightTitle').textContent = 'Портфель'; document.getElementById('rightContent').innerHTML = '<div class="msg">Выберите вкладку Портфель</div>'; }
+}
+
+// ─── AUTH ──────────────────────────────────────────
+async function login() {
+  const username = document.getElementById('loginName').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const msgEl = document.getElementById('authMsg');
+  if (!username || !password) { showMsg(msgEl, 'Заполните все поля', 'err'); return; }
+  try {
+    const res = await req('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    applyUser(res);
+    closeModal('authModal');
+  } catch (e) { showMsg(msgEl, 'Ошибка: ' + e.message, 'err'); }
+}
+
+async function register() {
+  const username = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPass').value;
+  const msgEl = document.getElementById('authMsg');
+  if (!username || !email || !password) { showMsg(msgEl, 'Заполните все поля', 'err'); return; }
+  try {
+    const res = await req('/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email, password })
+    });
+    showMsg(msgEl, `✓ Аккаунт создан! Войдите в систему`, 'ok');
+    setTimeout(() => switchAuthTab('login', document.querySelectorAll('.modal-tab')[0]), 1500);
+  } catch (e) { showMsg(msgEl, 'Ошибка: ' + e.message, 'err'); }
+}
+
+// ─── MODAL ─────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+// ─── UTILS ─────────────────────────────────────────
+function setStatus(msg) { const el = document.getElementById('status'); if (el) el.textContent = msg; }
+function abbr(s) { return String(s).substring(0,4).toUpperCase(); }
+function fmt(n) {
+  n = +n;
+  if (!n && n !== 0) return '—';
+  if (n >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  if (n >= 1) return n.toFixed(2);
+  return n.toFixed(6);
+}
+function fmtLarge(n) {
+  n = +n;
+  if (n >= 1e12) return (n/1e12).toFixed(2) + 'T';
+  if (n >= 1e9)  return (n/1e9).toFixed(2) + 'B';
+  if (n >= 1e6)  return (n/1e6).toFixed(2) + 'M';
+  return n.toLocaleString();
+}
+function showMsg(el, text, type) {
+  el.textContent = text;
+  el.className = 'msg ' + (type || '');
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+loadSession();
+init();
+</script>
+</body>
+</html>
